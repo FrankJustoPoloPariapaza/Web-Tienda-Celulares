@@ -1,0 +1,5 @@
+services:
+  alezak_shop.checkout_route_subscriber:
+    class: Drupal\alezak_shop\Payment\CheckoutRouteSubscriber
+    tags:
+      - { name: event_subscriber }

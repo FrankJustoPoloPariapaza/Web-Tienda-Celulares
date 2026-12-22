@@ -1,0 +1,11 @@
+<section class="az-receipt">
+  <div class="az-receipt-status"><span aria-hidden="true">✓</span><div><h1>Pedido confirmado</h1><p>Tu pedido se registró correctamente. No se realizó ningún cargo bancario.</p></div></div>
+  <div class="az-receipt-paper">
+    <header class="az-receipt-header"><div><strong>ALEZAK</strong><small>{{ receipt.issuer.name }}</small><small>RUC: {{ receipt.issuer.ruc }}</small></div><div><small>Recibo interno</small><h2>{{ receipt.number }}</h2><small>{{ receipt.date }} · {{ receipt.time }} (Perú)</small></div></header>
+    <div class="az-receipt-info"><section><h3>Datos del cliente</h3><p><strong>{{ receipt.buyer.first_name }} {{ receipt.buyer.last_name }}</strong></p><p>DNI: {{ receipt.buyer.dni }}{% if receipt.buyer.ruc %} · RUC: {{ receipt.buyer.ruc }}{% endif %}</p><p>{{ receipt.buyer.email }}</p>{% if receipt.buyer.address %}<p>{{ receipt.buyer.address }}</p>{% endif %}</section><section><h3>Información de la compra</h3><p>Pedido {{ receipt.order_number }}</p><p>{{ receipt.method }} · Registro interno</p><p>{{ receipt.buyer.delivery == 'delivery' ? 'Envío por coordinar' : 'Recojo por coordinar' }}</p><p>Referencia: {{ receipt.reference }}</p></section></div>
+    <div class="az-receipt-table"><table><thead><tr><th>Concepto / producto</th><th>Cantidad</th><th>Precio unitario</th><th>Subtotal</th></tr></thead><tbody>{% for row in receipt.items %}<tr><td>{{ row.concept }}</td><td>{{ row.qty }}</td><td>S/ {{ row.unit }}</td><td>S/ {{ row.subtotal }}</td></tr>{% endfor %}</tbody></table></div>
+    <div class="az-receipt-totals"><p><span>Subtotal</span><b>S/ {{ receipt.subtotal }}</b></p><p><span>Ajustes</span><b>S/ {{ receipt.adjustments }}</b></p><p class="az-receipt-grand"><span>Total</span><strong>S/ {{ receipt.total }}</strong></p></div>
+    <p class="az-receipt-legal">Recibo interno · Sin cargo bancario · No acredita un pago real ni es un comprobante tributario SUNAT.</p>
+  </div>
+  <div class="az-receipt-actions"><a href="{{ pdf_url }}" class="az-pay-button">Descargar recibo PDF</a><a href="{{ store_url }}" class="az-pay-secondary">Volver a la tienda</a></div>
+</section>

@@ -1,0 +1,8 @@
+sales:
+  css:
+    theme:
+      css/sales.css: {}
+payments:
+  css:
+    theme:
+      css/payments.css: {}

@@ -1,0 +1,48 @@
+<?php
+function alezak_preprocess_page(array &$variables) {
+  $route = \Drupal::routeMatch()->getRouteName();
+  $variables['alezak_is_cart'] = $route === 'commerce_cart.page';
+  $variables['alezak_admin_login'] = $route === 'user.login';
+  $variables['alezak_purchase_screen'] = in_array($route, ['commerce_cart.page','alezak_shop.payment'], TRUE) || str_starts_with((string) $route, 'commerce_checkout.');
+  $variables['alezak_has_cart'] = FALSE;
+  $variables['alezak_sales_access'] = \Drupal::currentUser()->hasPermission('administer site configuration');
+  $variables['alezak_cart_details'] = [];
+  if ($route === 'commerce_cart.page') {
+    $summary = ['#type'=>'container', '#attributes'=>['class'=>['az-cart-customer']], '#cache'=>['max-age'=>0]];
+    foreach (\Drupal::service('commerce_cart.cart_provider')->getCarts() as $cart) {
+      if ($cart->getItems()) $variables['alezak_has_cart'] = TRUE;
+      $data = $cart->getData('alezak_demo_purchase', []);
+      if (empty($data['first_name'])) continue;
+      $gateway = ['alezak_demo_credit'=>'Tarjeta de crédito','alezak_demo_debit'=>'Tarjeta de débito','alezak_demo_yape'=>'Yape'][$data['gateway'] ?? ''] ?? 'Por seleccionar';
+      $delivery = ['pickup'=>'Recojo por coordinar','delivery'=>'Envío por coordinar'][$data['delivery'] ?? ''] ?? 'Por coordinar';
+      $details = [
+        'Cliente'=>trim($data['first_name'].' '.($data['last_name'] ?? '')),
+        'Correo'=>$data['email'] ?? '',
+        'DNI'=>$data['dni'] ?? '',
+        'Pago'=>$gateway,
+        'Entrega'=>$delivery,
+      ];
+      $key = 'order_'.$cart->id();
+      $summary[$key] = ['#type'=>'container', 'title'=>['#markup'=>'<h2>Datos de tu compra</h2>'], 'data'=>['#theme'=>'item_list', '#items'=>[]]];
+      foreach ($details as $label=>$value) {
+        $summary[$key]['data']['#items'][] = ['#plain_text'=>$label.': '.$value];
+      }
+    }
+    if (count($summary) > 3) $variables['alezak_cart_details'] = $summary;
+  }
+  if ($route === 'entity.commerce_product.canonical') {
+    $product = \Drupal::routeMatch()->getParameter('commerce_product');
+    if ($product && $product->access('view')) {
+      $variables['alezak_detail_purchase'] = \Drupal::formBuilder()->getForm(\Drupal\alezak_shop\Form\QuickBuyForm::class, $product->id());
+    }
+  }
+}
+
+/** Replace the native checkout submit redirect, keeping its quantity updates. */
+function alezak_form_alter(array &$form, \Drupal\Core\Form\FormStateInterface $form_state, $form_id) {
+  if (str_starts_with((string)$form_id,'views_form_commerce_cart_form') && isset($form['actions']['checkout'])) {
+    $form['actions']['checkout']['#value'] = t('Continuar al pago');
+    $form['actions']['checkout']['#submit'] = $form['actions']['checkout']['#submit'] ?? $form['#submit'] ?? [];
+    $form['actions']['checkout']['#submit'][] = 'alezak_shop_cart_to_payment';
+  }
+}
